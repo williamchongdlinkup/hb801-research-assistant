@@ -3,3 +3,5 @@ __pycache__/
 *.py[cod]
 .venv/
 data/biblio.db
+*.log
+*.err
