@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HB Research Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" href="/static/nti_logo.png" />
+  <style>
+    .abstract-excerpt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .fade-in { animation: fadeIn 0.15s ease-in; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .spinner { border: 2px solid #e5e7eb; border-top-color: #b01116; border-radius: 50%; width: 18px; height: 18px; animation: spin 0.7s linear infinite; display: inline-block; flex-shrink: 0; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    body { background-color: #faf8f5; }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { DEFAULT: '#b01116', light: '#d14a4f', dark: '#8a0d11' },
+            paper: '#faf8f5'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="text-gray-900 min-h-screen font-sans flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-10">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
+      <button onclick="switchTab('home')" class="flex items-center gap-3 text-left group" aria-label="Go to home">
+        <img src="/static/nti_logo.png" alt="Nan Tien Institute" class="h-9 w-auto flex-shrink-0" />
+        <span class="hidden sm:block border-l border-gray-200 pl-3">
+          <span class="block text-base font-semibold leading-tight text-gray-900 group-hover:text-brand transition-colors">HB Research Assistant</span>
+          <span class="block text-xs text-gray-500">Humanistic Buddhism Research Bibliography</span>
+        </span>
+      </button>
+      <div class="ml-auto text-right">
+        <p id="corpus-count" class="text-xs text-gray-400">Loading corpus…</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Tab navigation -->
+  <div class="bg-white border-b border-gray-200">
+    <div class="max-w-5xl mx-auto px-4 flex gap-0">
+      <button id="tab-btn-search" onclick="switchTab('search')"
+        class="px-5 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 -mb-px transition-colors">
+        Search
+      </button>
+      <button id="tab-btn-table" onclick="switchTab('table')"
+        class="px-5 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 -mb-px transition-colors">
+        Full Bibliography
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- Home / landing                                                          -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <div id="tab-home">
+    <div class="max-w-5xl mx-auto px-4 py-12 sm:py-16">
+
+      <!-- Hero -->
+      <div class="text-center max-w-2xl mx-auto">
+        <img src="/static/nti_logo.png" alt="Nan Tien Institute" class="h-14 w-auto mx-auto mb-7" />
+        <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-gray-900">HB Research Assistant</h2>
+        <p class="mt-4 text-base sm:text-lg text-gray-600 leading-relaxed">
+          A research tool for the study of Humanistic Buddhism. Search decades of curated
+          scholarship and browse or download the full corpus — all from one place.
+        </p>
+        <p id="home-stats" class="mt-5 text-sm text-gray-400">Loading corpus…</p>
+      </div>
+
+      <!-- Entry points -->
+      <div class="mt-12 grid gap-4 sm:grid-cols-2">
+        <button onclick="switchTab('search')"
+          class="group text-left bg-white border border-gray-200 rounded-2xl p-6 shadow-sm hover:shadow-md hover:border-brand/40 transition-all">
+          <div class="w-11 h-11 rounded-xl bg-brand/10 text-brand flex items-center justify-center mb-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <h3 class="text-base font-semibold text-gray-900 group-hover:text-brand transition-colors">Search</h3>
+          <p class="mt-1.5 text-sm text-gray-500 leading-relaxed">Browse and filter the full bibliography by keyword, author, year, and publication type. Searches titles, abstracts, authors, and venues.</p>
+          <span class="inline-flex items-center gap-1 mt-3 text-sm font-medium text-brand">Open search
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </span>
+        </button>
+
+        <button onclick="switchTab('table')"
+          class="group text-left bg-white border border-gray-200 rounded-2xl p-6 shadow-sm hover:shadow-md hover:border-brand/40 transition-all">
+          <div class="w-11 h-11 rounded-xl bg-brand/10 text-brand flex items-center justify-center mb-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18M12 4v16M4 4h16a1 1 0 011 1v14a1 1 0 01-1 1H4a1 1 0 01-1-1V5a1 1 0 011-1z" />
+            </svg>
+          </div>
+          <h3 class="text-base font-semibold text-gray-900 group-hover:text-brand transition-colors">Full Bibliography</h3>
+          <p class="mt-1.5 text-sm text-gray-500 leading-relaxed">View the entire corpus as a sortable table, and download the whole collection as CSV, Excel, or a citation file.</p>
+          <span class="inline-flex items-center gap-1 mt-3 text-sm font-medium text-brand">View &amp; download
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </span>
+        </button>
+      </div>
+
+      <!-- About the data -->
+      <div class="mt-12 bg-white border border-gray-200 rounded-2xl p-6 sm:p-8">
+        <h3 class="text-base font-semibold text-gray-900 mb-3">About this bibliography</h3>
+        <div class="space-y-3 text-sm text-gray-600 leading-relaxed max-w-3xl">
+          <p>
+            The Humanistic Buddhism Research Bibliography is compiled comprehensively from a broad range of
+            library and journal databases. It aims to include <span class="font-medium text-gray-800">every
+            English-language research publication</span> on Humanistic, Engaged, and Applied Buddhism — wherever any
+            of these terms appears in a work's <span class="font-medium text-gray-800">title, abstract, or keywords</span>.
+          </p>
+          <p>
+            In edge cases where these terms appear only within the body of a work, inclusion is a curatorial
+            decision: the work is added when its content engages the subject substantially enough to merit a
+            place in the collection.
+          </p>
+        </div>
+      </div>
+
+      <!-- Citation + visualiser link -->
+      <div class="mt-12 grid gap-4 sm:grid-cols-2">
+        <div class="bg-white border border-gray-200 rounded-2xl p-6">
+          <h3 class="text-sm font-semibold text-gray-900 mb-2">Citing this tool</h3>
+          <p class="text-sm text-gray-600 leading-relaxed">
+            If you use this tool in your research, please cite:
+          </p>
+          <p class="mt-2 text-sm text-gray-700 italic leading-relaxed">
+            Nan Tien Institute HB Research Bibliography,
+            <a href="https://visualiser.nantien.edu.au/HBbiblio/" target="_blank" rel="noopener noreferrer" class="text-brand hover:underline not-italic">visualiser.nantien.edu.au</a>.
+          </p>
+        </div>
+        <div class="bg-white border border-gray-200 rounded-2xl p-6">
+          <h3 class="text-sm font-semibold text-gray-900 mb-2">The original visualiser</h3>
+          <p class="text-sm text-gray-600 leading-relaxed">
+            Explore the interactive bibliography visualisation that this research assistant accompanies.
+          </p>
+          <a href="https://visualiser.nantien.edu.au/HBbiblio/" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 mt-3 text-sm font-medium text-brand hover:underline">
+            Open the visualiser
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /tab-home -->
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- Search tab                                                             -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <div id="tab-search" class="hidden">
+
+    <!-- Search area -->
+    <div class="bg-white border-b border-gray-100">
+      <div class="max-w-5xl mx-auto px-4 py-5 space-y-3">
+        <div class="flex gap-2">
+          <div class="relative flex-1">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="search-input"
+              type="text"
+              placeholder="Search by keyword, author, title, journal…"
+              class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition"
+              autocomplete="off"
+            />
+          </div>
+          <button id="search-btn" onclick="triggerSearch()"
+            class="bg-brand text-white px-5 py-3 rounded-lg text-sm font-medium hover:bg-brand-dark transition-colors flex-shrink-0 disabled:opacity-50">
+            Search
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-3 items-center">
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-medium text-gray-500 whitespace-nowrap">Year from</label>
+            <input id="year-from" type="number" min="1990" max="2030" placeholder="2000"
+              class="w-24 px-2 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-brand" />
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-medium text-gray-500">to</label>
+            <input id="year-to" type="number" min="1990" max="2030" placeholder="2025"
+              class="w-24 px-2 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-brand" />
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-medium text-gray-500">Type</label>
+            <select id="type-filter" class="px-2 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-brand bg-white">
+              <option value="">All types</option>
+            </select>
+          </div>
+          <button id="clear-btn" onclick="clearFilters()"
+            class="ml-auto text-xs text-brand hover:text-brand-dark font-medium hidden">
+            Clear all
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <main class="max-w-5xl mx-auto px-4 py-6">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <label id="select-all-wrap" class="hidden items-center gap-1.5 text-xs text-gray-500 cursor-pointer select-none">
+            <input id="select-all-page" type="checkbox" onclick="toggleSelectAllPage(this.checked)"
+              class="rounded border-gray-300 text-brand focus:ring-brand" />
+            Select page
+          </label>
+          <p id="result-count" class="text-sm text-gray-500"></p>
+        </div>
+        <div id="loading-spinner" class="hidden"><span class="spinner"></span></div>
+      </div>
+      <div id="results" class="space-y-3"></div>
+      <div id="pagination" class="mt-8 flex justify-center gap-2"></div>
+    </main>
+
+  </div><!-- /tab-search -->
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- Full Bibliography tab                                                   -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <div id="tab-table" class="hidden">
+    <div class="max-w-7xl mx-auto px-4 py-6">
+
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-lg font-semibold text-gray-900">Full bibliography</h2>
+          <p class="text-sm text-gray-500 mt-0.5">
+            The complete corpus — <span id="table-count" class="font-medium text-gray-700">…</span>.
+            Sort by any column, filter as you type, or download the whole collection.
+          </p>
+        </div>
+        <div class="relative flex-shrink-0">
+          <button onclick="toggleTableDownload()"
+            class="bg-brand text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-brand-dark transition-colors whitespace-nowrap">
+            Download all ▾
+          </button>
+          <div id="table-download-menu" class="hidden absolute right-0 top-full mt-2 w-72 bg-white border border-gray-200 rounded-xl shadow-xl p-3 text-sm z-20">
+            <p class="text-xs font-medium text-gray-500 mb-1">Spreadsheet</p>
+            <div class="space-y-0.5">
+              <button onclick="downloadAll('xlsx')" class="w-full text-left px-2 py-1.5 rounded hover:bg-gray-50 transition-colors">Excel workbook <span class="text-gray-400">(.xlsx)</span></button>
+              <button onclick="downloadAll('csv')" class="w-full text-left px-2 py-1.5 rounded hover:bg-gray-50 transition-colors">CSV <span class="text-gray-400">— opens in Excel / Sheets</span></button>
+            </div>
+            <hr class="my-2 border-gray-100" />
+            <p class="text-xs font-medium text-gray-500 mb-1">Reference manager</p>
+            <div class="space-y-0.5">
+              <button onclick="downloadAll('ris')" class="w-full text-left px-2 py-1.5 rounded hover:bg-gray-50 transition-colors">RIS <span class="text-gray-400">— Zotero, EndNote, Mendeley</span></button>
+              <button onclick="downloadAll('bibtex')" class="w-full text-left px-2 py-1.5 rounded hover:bg-gray-50 transition-colors">BibTeX <span class="text-gray-400">(.bib)</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter + column toggle -->
+      <div class="mb-3 flex items-center gap-3 flex-wrap">
+        <div class="relative flex-1 min-w-[12rem] max-w-md">
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input id="table-filter" type="text" oninput="onTableFilter(this.value)"
+            placeholder="Filter by title, author, year, type…"
+            class="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand" autocomplete="off" />
+        </div>
+        <label class="flex items-center gap-1.5 text-xs text-gray-500 cursor-pointer select-none whitespace-nowrap">
+          <input id="table-allcols" type="checkbox" onclick="toggleAllCols(this.checked)"
+            class="rounded border-gray-300 text-brand focus:ring-brand" />
+          Show all columns <span class="text-gray-400">(vol, issue, pages…)</span>
+        </label>
+        <p id="table-showing" class="text-xs text-gray-400 whitespace-nowrap ml-auto"></p>
+      </div>
+
+      <!-- States -->
+      <div id="table-loading" class="hidden py-16 text-center">
+        <span class="spinner"></span>
+        <p class="text-sm text-gray-400 mt-2">Loading the full corpus…</p>
+      </div>
+      <div id="table-error" class="hidden py-10 text-center text-sm text-gray-500"></div>
+
+      <!-- Grid -->
+      <div id="table-wrap" class="hidden overflow-auto border border-gray-200 rounded-xl bg-white" style="max-height: calc(100vh - 250px);">
+        <table class="w-full text-sm border-collapse">
+          <thead class="sticky top-0 z-10 bg-gray-50 text-gray-600 select-none">
+            <tr id="table-head-row" class="text-left"></tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-gray-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div><!-- /tab-table -->
+
+  <!-- Selection / export bar -->
+  <div id="selection-bar" class="hidden fixed bottom-0 inset-x-0 z-20 bg-white border-t border-gray-200 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
+      <span id="selection-count" class="text-sm font-medium text-gray-700"></span>
+      <button onclick="clearSelection()" class="text-xs text-gray-500 hover:text-brand">Clear</button>
+      <div class="ml-auto relative">
+        <button onclick="toggleExportMenu()"
+          class="bg-brand text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-brand-dark transition-colors">
+          Export ▾
+        </button>
+        <div id="export-menu" class="hidden absolute right-0 bottom-full mb-2 w-72 bg-white border border-gray-200 rounded-xl shadow-xl p-3 text-sm">
+          <label class="block text-xs font-medium text-gray-500 mb-1">Citation style <span class="font-normal text-gray-400">(for Word &amp; text)</span></label>
+          <select id="export-style" class="w-full mb-3 px-2 py-1.5 border border-gray-300 rounded text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand">
+            <option value="chicago">Chicago (author–date)</option>
+            <option value="apa">APA (7th ed.)</option>
+            <option value="mla">MLA (9th ed.)</option>
+          </select>
+          <div class="space-y-0.5">
+            <button onclick="doExport('rtf')" class="w-full text-left px-2 py-1.5 rounded hover:bg-gray-50 transition-colors">Word document <span class="text-gray-400">(.rtf)</span></button>
+            <button onclick="doExport('txt')" class="w-full text-left px-2 py-1.5 rounded hover:bg-gray-50 transition-colors">Plain text <span class="text-gray-400">(.txt)</span></button>
+          </div>
+          <hr class="my-2 border-gray-100" />
+          <p class="text-xs font-medium text-gray-500 mb-1">Reference manager</p>
+          <div class="space-y-0.5">
+            <button onclick="doExport('ris')" class="w-full text-left px-2 py-1.5 rounded hover:bg-gray-50 transition-colors">RIS <span class="text-gray-400">— Zotero, EndNote, Mendeley</span></button>
+            <button onclick="doExport('bibtex')" class="w-full text-left px-2 py-1.5 rounded hover:bg-gray-50 transition-colors">BibTeX <span class="text-gray-400">(.bib)</span></button>
+            <button onclick="doExport('csv')" class="w-full text-left px-2 py-1.5 rounded hover:bg-gray-50 transition-colors">Spreadsheet <span class="text-gray-400">(.csv)</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="mt-auto border-t border-gray-200 bg-white">
+    <div class="max-w-5xl mx-auto px-4 py-6 text-xs text-gray-500 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+      <p class="flex-1">
+        <span class="font-medium text-gray-600">Nan Tien Institute</span> · Humanistic Buddhism Research Bibliography.
+        Please cite as <span class="italic">Nan Tien Institute HB Research Bibliography, visualiser.nantien.edu.au</span>.
+      </p>
+      <a href="https://visualiser.nantien.edu.au/HBbiblio/" target="_blank" rel="noopener noreferrer" class="text-brand hover:underline whitespace-nowrap">Original visualiser ↗</a>
+    </div>
+  </footer>
+
+  <script>
+    // ═══════════════════════════════════════════════════════════════════════
+    // Shared helpers
+    // ═══════════════════════════════════════════════════════════════════════
+    function escHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function escAttr(str) { return escHtml(str); }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Tab navigation
+    // ═══════════════════════════════════════════════════════════════════════
+    function switchTab(tab) {
+      ['home', 'search', 'table'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      ['search', 'table'].forEach(t => {
+        document.getElementById('tab-btn-' + t).className =
+          'px-5 py-3 text-sm font-medium border-b-2 -mb-px transition-colors ' +
+          (t === tab ? 'border-brand text-brand' : 'border-transparent text-gray-500 hover:text-gray-700');
+      });
+      if (tab === 'table') loadTable();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Search state & logic
+    // ═══════════════════════════════════════════════════════════════════════
+    let state = { q: '', yearFrom: '', yearTo: '', type: '', page: 1, total: 0, perPage: 20 };
+    let debounceTimer = null;
+    let corpusTotal = 0;
+    const selectedIds = new Set();
+    let currentPageIds = [];
+
+    async function init() {
+      await Promise.allSettled([loadStats(), loadTypes()]);
+      await doSearch();
+    }
+
+    async function loadStats() {
+      const r = await fetch('/api/stats');
+      const d = await r.json();
+      corpusTotal = d.total;
+      const count = d.total.toLocaleString();
+      document.getElementById('corpus-count').textContent =
+        `${count} entries · ${d.year_min}–${d.year_max}`;
+      const updated = d.last_updated ? ` · Updated ${d.last_updated}` : '';
+      document.getElementById('home-stats').textContent =
+        `${count} bibliography entries · ${d.year_min}–${d.year_max}${updated}`;
+    }
+
+    async function loadTypes() {
+      const r = await fetch('/api/types');
+      const types = await r.json();
+      const sel = document.getElementById('type-filter');
+      types.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t;
+        sel.appendChild(opt);
+      });
+    }
+
+    async function doSearch() {
+      showSpinner(true);
+      const params = new URLSearchParams({ page: state.page, per_page: state.perPage });
+      if (state.q) params.set('q', state.q);
+      if (state.yearFrom) params.set('year_from', state.yearFrom);
+      if (state.yearTo) params.set('year_to', state.yearTo);
+      if (state.type) params.set('type', state.type);
+
+      try {
+        const r = await fetch(`/api/search?${params}`);
+        if (!r.ok) throw new Error(`Server error (${r.status})`);
+        const data = await r.json();
+        state.total = data.total;
+        renderResults(data.results);
+        renderCount(data.total, data.page, data.per_page);
+        renderPagination(data.total, data.page, data.per_page);
+      } catch (e) {
+        document.getElementById('results').innerHTML =
+          `<div class="bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-700">Could not load results. Please check your connection and try again.</div>`;
+        document.getElementById('result-count').textContent = '';
+        document.getElementById('pagination').innerHTML = '';
+      } finally {
+        showSpinner(false);
+      }
+    }
+
+    function triggerSearch() {
+      state.page = 1;
+      state.q = document.getElementById('search-input').value;
+      state.yearFrom = document.getElementById('year-from').value;
+      state.yearTo = document.getElementById('year-to').value;
+      state.type = document.getElementById('type-filter').value;
+      updateClearBtn();
+      doSearch();
+    }
+
+    function debounceSearch() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(triggerSearch, 350);
+    }
+
+    function clearFilters() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('year-from').value = '';
+      document.getElementById('year-to').value = '';
+      document.getElementById('type-filter').value = '';
+      state.q = ''; state.yearFrom = ''; state.yearTo = ''; state.type = '';
+      updateClearBtn();
+      state.page = 1;
+      doSearch();
+    }
+
+    function updateClearBtn() {
+      const hasFilter = state.q || state.yearFrom || state.yearTo || state.type;
+      document.getElementById('clear-btn').classList.toggle('hidden', !hasFilter);
+    }
+
+    // ── Render search results ────────────────────────────────────────────────
+    function renderCount(total, page, perPage) {
+      const el = document.getElementById('result-count');
+      if (total === 0) { el.textContent = 'No entries found.'; return; }
+      const start = (page - 1) * perPage + 1;
+      const end = Math.min(page * perPage, total);
+      const label = state.q || state.yearFrom || state.yearTo || state.type
+        ? `Showing ${start}–${end} of ${total.toLocaleString()} matching entries`
+        : `Showing ${start}–${end} of ${corpusTotal.toLocaleString()} entries`;
+      el.textContent = label;
+    }
+
+    function renderResults(results) {
+      const container = document.getElementById('results');
+      currentPageIds = results.map(e => String(e.serial_no));
+      const wrap = document.getElementById('select-all-wrap');
+      wrap.classList.toggle('hidden', results.length === 0);
+      wrap.classList.toggle('flex', results.length > 0);
+      if (results.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-16 text-gray-500">
+            <svg class="mx-auto mb-3 w-10 h-10 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <p class="text-sm font-medium text-gray-700">No entries matched.</p>
+            <p class="text-xs mt-1.5 max-w-md mx-auto leading-relaxed">Try different keywords, widen the year range, or clear filters.</p>
+          </div>`;
+        return;
+      }
+      container.innerHTML = results.map(e => renderCard(e)).join('');
+      syncSelectAllPage();
+    }
+
+    // ── Selection & export ───────────────────────────────────────────────────
+    function toggleSelect(sno, checked) {
+      if (checked) selectedIds.add(sno); else selectedIds.delete(sno);
+      syncSelectAllPage();
+      updateSelectionBar();
+    }
+
+    function toggleSelectAllPage(checked) {
+      currentPageIds.forEach(sno => { if (checked) selectedIds.add(sno); else selectedIds.delete(sno); });
+      document.querySelectorAll('#results .sel-box').forEach(cb => { cb.checked = checked; });
+      updateSelectionBar();
+    }
+
+    function syncSelectAllPage() {
+      const box = document.getElementById('select-all-page');
+      if (!box) return;
+      box.checked = currentPageIds.length > 0 && currentPageIds.every(sno => selectedIds.has(sno));
+    }
+
+    function clearSelection() {
+      selectedIds.clear();
+      document.querySelectorAll('#results .sel-box').forEach(cb => { cb.checked = false; });
+      syncSelectAllPage();
+      updateSelectionBar();
+    }
+
+    function updateSelectionBar() {
+      const n = selectedIds.size;
+      document.getElementById('selection-bar').classList.toggle('hidden', n === 0);
+      document.getElementById('selection-count').textContent =
+        `${n} ${n === 1 ? 'entry' : 'entries'} selected`;
+      document.body.style.paddingBottom = n > 0 ? '4.5rem' : '';
+      if (n === 0) hideExportMenu();
+    }
+
+    function toggleExportMenu() { document.getElementById('export-menu').classList.toggle('hidden'); }
+    function hideExportMenu() { document.getElementById('export-menu').classList.add('hidden'); }
+
+    async function doExport(format) {
+      const ids = [...selectedIds];
+      if (!ids.length) return;
+      const style = document.getElementById('export-style').value;
+      try {
+        const res = await fetch('/api/export', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids, format, style }),
+        });
+        if (!res.ok) throw new Error(`Server error (${res.status})`);
+        const blob = await res.blob();
+        const ext = { rtf: 'rtf', txt: 'txt', ris: 'ris', bibtex: 'bib', csv: 'csv' }[format] || 'txt';
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `hb-bibliography.${ext}`;
+        document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+        hideExportMenu();
+      } catch (e) {
+        alert('Sorry — the export could not be generated. Please try again.');
+      }
+    }
+
+    document.addEventListener('click', (ev) => {
+      const menu = document.getElementById('export-menu');
+      if (menu && !menu.classList.contains('hidden') && !menu.parentElement.contains(ev.target)) {
+        hideExportMenu();
+      }
+    });
+
+    // ── Per-record citation ──────────────────────────────────────────────────
+    const citeCache = {};
+    const citeStyle = {};
+
+    async function openCite(k, sno) {
+      const panel = document.getElementById('cite-' + k);
+      if (!panel) return;
+      if (!panel.classList.contains('hidden')) { panel.classList.add('hidden'); return; }
+      panel.classList.remove('hidden');
+      if (!citeCache[sno]) {
+        panel.innerHTML = '<p class="text-xs text-gray-400 mt-3 pt-3 border-t border-gray-100">Loading citation…</p>';
+        try {
+          const r = await fetch('/api/cite?id=' + encodeURIComponent(sno));
+          if (!r.ok) throw new Error();
+          citeCache[sno] = await r.json();
+        } catch (e) {
+          panel.innerHTML = '<p class="text-xs text-red-600 mt-3 pt-3 border-t border-gray-100">Could not load citation. Please try again.</p>';
+          return;
+        }
+      }
+      citeStyle[k] = citeStyle[k] || 'chicago';
+      renderCitePanel(k, sno);
+    }
+
+    function renderCitePanel(k, sno) {
+      const data = citeCache[sno];
+      const panel = document.getElementById('cite-' + k);
+      if (!data || !panel) return;
+      const style = citeStyle[k] || 'chicago';
+      const srcUrl = (data.url && /^https?:\/\//i.test(data.url)) ? data.url.trim() : null;
+      const isPdf = srcUrl && /\.pdf(\?|#|$)/i.test(srcUrl);
+      const srcLink = srcUrl
+        ? `<a href="${escAttr(srcUrl)}" target="_blank" rel="noopener noreferrer" class="text-brand hover:underline">${isPdf ? 'Download .pdf' : 'View source ↗'}</a>`
+        : '';
+      const styleBtn = (s, label) =>
+        `<button onclick="setCiteStyle('${k}','${sno}','${s}')" class="px-2 py-0.5 rounded text-xs transition-colors ${style === s ? 'bg-brand text-white' : 'text-gray-500 hover:text-brand'}">${label}</button>`;
+      panel.innerHTML = `
+        <div class="mt-3 pt-3 border-t border-gray-100">
+          <div class="flex items-center gap-1.5 mb-2 flex-wrap">
+            <span class="text-xs text-gray-400 mr-1">Cite as</span>
+            ${styleBtn('chicago', 'Chicago')}${styleBtn('apa', 'APA')}${styleBtn('mla', 'MLA')}
+            <button id="cite-copy-${k}" onclick="copyCite('${k}','${sno}')" class="ml-auto text-xs font-medium text-brand hover:underline">Copy</button>
+          </div>
+          <p class="text-sm text-gray-700 leading-relaxed">${escHtml(data[style] || '')}</p>
+          <div class="mt-2 flex flex-wrap gap-4 text-xs">
+            ${srcLink}
+            <button onclick="downloadCite('${sno}','ris')" class="text-brand hover:underline">Download .ris <span class="text-gray-400">(Zotero, EndNote)</span></button>
+            <button onclick="downloadCite('${sno}','bibtex')" class="text-brand hover:underline">Download .bib</button>
+          </div>
+        </div>`;
+    }
+
+    function setCiteStyle(k, sno, style) { citeStyle[k] = style; renderCitePanel(k, sno); }
+
+    async function copyCite(k, sno) {
+      const style = citeStyle[k] || 'chicago';
+      const text = citeCache[sno] && citeCache[sno][style];
+      if (!text) return;
+      try { await navigator.clipboard.writeText(text); } catch (e) { /* clipboard blocked */ }
+      const btn = document.getElementById('cite-copy-' + k);
+      if (btn) { btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = 'Copy'; }, 1500); }
+    }
+
+    function downloadCite(sno, format) {
+      const data = citeCache[sno];
+      const content = data && data[format];
+      if (!content) return;
+      const ext = format === 'bibtex' ? 'bib' : 'ris';
+      const mime = format === 'bibtex' ? 'application/x-bibtex' : 'application/x-research-info-systems';
+      const blob = new Blob([content], { type: mime + ';charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `hb-citation.${ext}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    const TYPE_COLORS = {
+      'Journal Article': 'bg-blue-100 text-blue-700',
+      'Book': 'bg-emerald-100 text-emerald-700',
+      'Book Chapter': 'bg-teal-100 text-teal-700',
+      'Conference Paper': 'bg-violet-100 text-violet-700',
+      'Paper': 'bg-violet-100 text-violet-700',
+      'Thesis': 'bg-orange-100 text-orange-700',
+    };
+
+    function typeColor(type) {
+      return TYPE_COLORS[type] || 'bg-gray-100 text-gray-600';
+    }
+
+    function renderCard(e) {
+      const id = `card-${e.serial_no}`;
+      const hasAbstract = e.abstract && e.abstract.trim();
+      const safeUrl = (e.url && /^https?:\/\//i.test(e.url.trim())) ? e.url.trim() : null;
+      const venue = e.journal || e.book_title || e.publisher || '';
+      const venueHtml = venue
+        ? `<span class="text-gray-500 text-xs ml-1">· ${escHtml(venue)}</span>` : '';
+      const sno = String(e.serial_no);
+      return `
+        <article id="${id}" class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow fade-in">
+          <div class="flex items-start gap-3">
+            <input type="checkbox" class="sel-box mt-1 rounded border-gray-300 text-brand focus:ring-brand flex-shrink-0 cursor-pointer"
+              data-sno="${escAttr(sno)}" ${selectedIds.has(sno) ? 'checked' : ''}
+              onclick="toggleSelect('${escAttr(sno)}', this.checked)" aria-label="Select this entry" />
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                ${e.type ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${typeColor(e.type)}">${escHtml(e.type)}</span>` : ''}
+                ${e.year ? `<span class="text-xs text-gray-400">${e.year}</span>` : ''}
+              </div>
+              <h2 class="text-sm font-semibold text-gray-900 leading-snug mb-1">${escHtml(e.title || '—')}</h2>
+              <p class="text-xs text-gray-500">
+                ${e.author_display ? escHtml(e.author_display) : '<em>No author listed</em>'}${venueHtml}
+              </p>
+            </div>
+            <div class="flex-shrink-0 flex items-center gap-1.5 mt-0.5">
+              <button onclick="openCite('${escAttr(sno)}','${escAttr(sno)}')" aria-label="Cite this entry" title="Get a citation for this entry"
+                class="text-xs font-medium text-gray-400 hover:text-brand transition-colors px-1.5 py-0.5 rounded border border-gray-200 hover:border-brand/40">
+                Cite
+              </button>
+              ${hasAbstract ? `
+                <button onclick="toggleCard('${id}')" aria-label="Expand entry"
+                  class="text-gray-400 hover:text-brand transition-colors">
+                  <svg id="${id}-chevron" class="w-5 h-5 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+          ${hasAbstract ? `
+            <div id="${id}-body" class="mt-3 hidden">
+              <p class="text-sm text-gray-700 leading-relaxed">${escHtml(e.abstract)}</p>
+              ${safeUrl ? `
+                <a href="${escAttr(safeUrl)}" target="_blank" rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 mt-3 text-xs text-brand hover:underline font-medium">
+                  View source
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                </a>
+              ` : ''}
+            </div>
+            <p id="${id}-excerpt" class="mt-2 text-sm text-gray-500 abstract-excerpt">${escHtml(e.abstract_excerpt)}</p>
+          ` : ''}
+          <div id="cite-${escAttr(sno)}" class="hidden"></div>
+        </article>`;
+    }
+
+    function toggleCard(id) {
+      const body = document.getElementById(`${id}-body`);
+      const excerpt = document.getElementById(`${id}-excerpt`);
+      const chevron = document.getElementById(`${id}-chevron`);
+      const open = !body.classList.contains('hidden');
+      body.classList.toggle('hidden', open);
+      if (excerpt) excerpt.classList.toggle('hidden', !open);
+      chevron.style.transform = open ? '' : 'rotate(180deg)';
+    }
+
+    // ── Pagination ───────────────────────────────────────────────────────────
+    function renderPagination(total, page, perPage) {
+      const pages = Math.ceil(total / perPage);
+      if (pages <= 1) { document.getElementById('pagination').innerHTML = ''; return; }
+      const container = document.getElementById('pagination');
+      let html = '';
+      const btnBase = 'px-3 py-1.5 text-sm rounded border transition-colors ';
+      const active = btnBase + 'bg-brand text-white border-brand font-medium';
+      const inactive = btnBase + 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50';
+      const disabled = btnBase + 'bg-white text-gray-300 border-gray-200 cursor-not-allowed';
+
+      html += `<button class="${page === 1 ? disabled : inactive}" onclick="goPage(${page-1})" ${page===1?'disabled':''}>‹ Prev</button>`;
+      const range = pageRange(page, pages);
+      range.forEach(p => {
+        if (p === '…') {
+          html += `<span class="px-2 py-1.5 text-sm text-gray-400">…</span>`;
+        } else {
+          html += `<button class="${p === page ? active : inactive}" onclick="goPage(${p})">${p}</button>`;
+        }
+      });
+      html += `<button class="${page === pages ? disabled : inactive}" onclick="goPage(${page+1})" ${page===pages?'disabled':''}>Next ›</button>`;
+      container.innerHTML = html;
+    }
+
+    function pageRange(current, total) {
+      if (total <= 7) return Array.from({length: total}, (_, i) => i + 1);
+      const pages = [];
+      pages.push(1);
+      if (current > 3) pages.push('…');
+      for (let p = Math.max(2, current - 1); p <= Math.min(total - 1, current + 1); p++) pages.push(p);
+      if (current < total - 2) pages.push('…');
+      pages.push(total);
+      return pages;
+    }
+
+    function goPage(p) {
+      state.page = p;
+      doSearch();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showSpinner(on) {
+      document.getElementById('loading-spinner').classList.toggle('hidden', !on);
+    }
+
+    // ── Search event listeners ───────────────────────────────────────────────
+    document.getElementById('search-input').addEventListener('input', debounceSearch);
+    document.getElementById('search-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { clearTimeout(debounceTimer); triggerSearch(); }
+    });
+    document.getElementById('year-from').addEventListener('change', triggerSearch);
+    document.getElementById('year-to').addEventListener('change', triggerSearch);
+    document.getElementById('type-filter').addEventListener('change', triggerSearch);
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Full Bibliography table
+    // ═══════════════════════════════════════════════════════════════════════
+    let tableData = null;
+    let tableLoaded = false;
+    let tableSortCol = 'year';
+    let tableSortAsc = false;
+    let tableFilterText = '';
+    let showAllCols = false;
+    const tableAbstractCache = {};   // sno -> full abstract text
+    const tableExpandedRows = new Set();
+
+    const TABLE_COLS_CORE = ['sno','type','year','authors','title','venue','url'];
+    const TABLE_COLS_ALL  = ['sno','type','year','authors','editors','title','journal','book_title','volume','issue','pages','publisher','city','url'];
+    const COL_LABELS = {
+      sno:'#', type:'Type', year:'Year', authors:'Author(s)', editors:'Editor(s)',
+      title:'Title', journal:'Journal', book_title:'Book', volume:'Vol.',
+      issue:'Issue', pages:'Pages', publisher:'Publisher', city:'City',
+      venue:'Venue', url:'URL',
+    };
+
+    async function loadTable() {
+      if (tableLoaded) return;
+      tableLoaded = true;
+      document.getElementById('table-loading').classList.remove('hidden');
+      document.getElementById('table-wrap').classList.add('hidden');
+      try {
+        const r = await fetch('/api/all');
+        if (!r.ok) throw new Error(`Server error (${r.status})`);
+        tableData = await r.json();
+        document.getElementById('table-count').textContent =
+          `${tableData.length.toLocaleString()} entries`;
+        renderTable();
+      } catch (e) {
+        document.getElementById('table-error').textContent =
+          'Could not load the bibliography. Please refresh the page.';
+        document.getElementById('table-error').classList.remove('hidden');
+      } finally {
+        document.getElementById('table-loading').classList.add('hidden');
+      }
+    }
+
+    function currentCols() { return showAllCols ? TABLE_COLS_ALL : TABLE_COLS_CORE; }
+
+    function renderTable() {
+      if (!tableData) return;
+      const cols = currentCols();
+      const totalCols = cols.length + 1; // +1 for the expand toggle column
+
+      // Header — leading blank th for the toggle column
+      const headRow = document.getElementById('table-head-row');
+      headRow.innerHTML =
+        `<th class="px-2 py-2.5 w-6"></th>` +
+        cols.map(col => {
+          const arrow = col === tableSortCol ? (tableSortAsc ? ' ↑' : ' ↓') : '';
+          return `<th class="px-3 py-2.5 text-xs font-semibold whitespace-nowrap cursor-pointer hover:text-brand select-none"
+            onclick="sortTable('${col}')">${COL_LABELS[col] || col}${arrow}</th>`;
+        }).join('');
+
+      // Filter + sort
+      const q = tableFilterText.toLowerCase();
+      let rows = q
+        ? tableData.filter(r =>
+            cols.some(col => String(r[col] || '').toLowerCase().includes(q)) ||
+            String(r.abstract_excerpt || '').toLowerCase().includes(q)
+          )
+        : [...tableData];
+
+      rows.sort((a, b) => {
+        let av = a[tableSortCol] ?? '', bv = b[tableSortCol] ?? '';
+        if (tableSortCol === 'year') { av = Number(av) || 0; bv = Number(bv) || 0; }
+        else { av = String(av).toLowerCase(); bv = String(bv).toLowerCase(); }
+        if (av < bv) return tableSortAsc ? -1 : 1;
+        if (av > bv) return tableSortAsc ? 1 : -1;
+        return 0;
+      });
+
+      document.getElementById('table-showing').textContent =
+        q ? `${rows.length.toLocaleString()} of ${tableData.length.toLocaleString()} shown` : '';
+
+      // Body — each data row followed by a hidden abstract expansion row
+      const tbody = document.getElementById('table-body');
+      tbody.innerHTML = rows.map(r => {
+        const sno = String(r.sno);
+        const hasAbstract = r.has_abstract;
+        const isExpanded = tableExpandedRows.has(sno);
+        const toggleBtn = hasAbstract
+          ? `<button onclick="toggleTableAbstract('${escAttr(sno)}')" aria-label="Toggle abstract"
+               class="text-gray-300 hover:text-brand transition-colors">
+               <svg id="tbl-chev-${escAttr(sno)}" class="w-3.5 h-3.5 transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}"
+                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+               </svg>
+             </button>`
+          : '';
+
+        const dataCells = cols.map(col => {
+          if (col === 'url') {
+            const u = r[col];
+            return u && /^https?:\/\//i.test(u)
+              ? `<td class="px-3 py-2 text-xs"><a href="${escAttr(u)}" target="_blank" rel="noopener noreferrer" class="text-brand hover:underline">↗</a></td>`
+              : `<td class="px-3 py-2 text-xs text-gray-300">—</td>`;
+          }
+          const val = r[col];
+          return `<td class="px-3 py-2 text-xs text-gray-700 max-w-xs truncate" title="${escAttr(String(val || ''))}">${escHtml(String(val || ''))}</td>`;
+        }).join('');
+
+        const abstractRow = hasAbstract ? `
+          <tr id="tbl-abs-${escAttr(sno)}" class="${isExpanded ? '' : 'hidden'}">
+            <td></td>
+            <td colspan="${cols.length}" class="px-3 pb-3 pt-0">
+              <div class="bg-gray-50 rounded-lg p-3 text-xs text-gray-600 leading-relaxed">
+                <p id="tbl-abs-text-${escAttr(sno)}">${escHtml(r.abstract_excerpt || '')}${r.abstract_excerpt ? '<span class="text-gray-400"> …</span>' : ''}</p>
+                <button id="tbl-abs-more-${escAttr(sno)}" onclick="expandFullAbstract('${escAttr(sno)}')"
+                  class="mt-1.5 text-brand hover:underline font-medium text-xs">Show full abstract</button>
+              </div>
+            </td>
+          </tr>` : '';
+
+        return `<tr class="hover:bg-gray-50 transition-colors border-b border-gray-100">
+          <td class="px-2 py-2 text-center">${toggleBtn}</td>
+          ${dataCells}
+        </tr>${abstractRow}`;
+      }).join('');
+
+      document.getElementById('table-wrap').classList.remove('hidden');
+    }
+
+    function toggleTableAbstract(sno) {
+      const absRow = document.getElementById(`tbl-abs-${sno}`);
+      const chev = document.getElementById(`tbl-chev-${sno}`);
+      if (!absRow) return;
+      const opening = absRow.classList.contains('hidden');
+      absRow.classList.toggle('hidden', !opening);
+      if (chev) chev.style.transform = opening ? 'rotate(180deg)' : '';
+      if (opening) tableExpandedRows.add(sno);
+      else tableExpandedRows.delete(sno);
+    }
+
+    async function expandFullAbstract(sno) {
+      const textEl = document.getElementById(`tbl-abs-text-${sno}`);
+      const moreBtn = document.getElementById(`tbl-abs-more-${sno}`);
+      if (!textEl || !moreBtn) return;
+
+      if (tableAbstractCache[sno]) {
+        textEl.textContent = tableAbstractCache[sno];
+        moreBtn.classList.add('hidden');
+        return;
+      }
+
+      moreBtn.textContent = 'Loading…';
+      try {
+        const r = await fetch('/api/entry?id=' + encodeURIComponent(sno));
+        if (!r.ok) throw new Error();
+        const d = await r.json();
+        tableAbstractCache[sno] = d.abstract || '';
+        textEl.textContent = tableAbstractCache[sno];
+        moreBtn.classList.add('hidden');
+      } catch (e) {
+        moreBtn.textContent = 'Show full abstract';
+      }
+    }
+
+    function sortTable(col) {
+      if (tableSortCol === col) tableSortAsc = !tableSortAsc;
+      else { tableSortCol = col; tableSortAsc = col !== 'year'; }
+      renderTable();
+    }
+
+    function onTableFilter(val) {
+      tableFilterText = val;
+      renderTable();
+    }
+
+    function toggleAllCols(on) {
+      showAllCols = on;
+      renderTable();
+    }
+
+    function toggleTableDownload() {
+      document.getElementById('table-download-menu').classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', (ev) => {
+      const menu = document.getElementById('table-download-menu');
+      if (menu && !menu.classList.contains('hidden') && !menu.parentElement.contains(ev.target)) {
+        menu.classList.add('hidden');
+      }
+    });
+
+    async function downloadAll(format) {
+      document.getElementById('table-download-menu').classList.add('hidden');
+      try {
+        const res = await fetch(`/api/export-all?format=${format}`);
+        if (!res.ok) throw new Error(`Server error (${res.status})`);
+        const blob = await res.blob();
+        const extMap = { csv: 'csv', xlsx: 'xlsx', ris: 'ris', bibtex: 'bib' };
+        const ext = extMap[format] || format;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `hb-bibliography-full.${ext}`;
+        document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+      } catch (e) {
+        alert('Download failed. Please try again.');
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Boot
+    // ═══════════════════════════════════════════════════════════════════════
+    init();
+  </script>
+</body>
+</html>
